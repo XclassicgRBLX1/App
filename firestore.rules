@@ -1,1 +1,15 @@
 
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      match /chats/{chatId} {
+        allow read, write, delete: if request.auth != null && request.auth.uid == uid;
+        match /messages/{msgId} {
+          allow read, create: if request.auth != null && request.auth.uid == uid;
+          allow update, delete: if false;
+        }
+      }
+    }
+  }
+}
