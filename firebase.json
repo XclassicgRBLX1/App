@@ -1,1 +1,15 @@
 
+{
+  "hosting": {
+    "public": "frontend",
+    "ignore": ["firebase.json", "**/.*", "backend/**"],
+    "rewrites": [
+      {
+        "source": "/api/**",
+        "run": { "serviceId": "axon-api", "region": "us-central1" }
+      },
+      { "source": "**", "destination": "/index.html" }
+    ]
+  },
+  "firestore": { "rules": "firestore.rules" }
+}
