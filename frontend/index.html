@@ -1,1 +1,685 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#fafaf9" id="theme-color-meta">
+<title>Axon AI</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/lua.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+<style>
+:root {
+  --bg:#fafaf9;--bg-elev:#fff;--bg-deep:#f5f5f4;
+  --text:#1c1917;--text-dim:#78716c;--text-faint:#a8a29e;
+  --border:#e7e5e4;--border-soft:#f1f0ee;
+  --accent:#d97757;--accent-soft:rgba(217,119,87,.12);
+  --error:#dc2626;--code-bg:#0d1117;
+  --shadow:0 2px 8px rgba(28,25,23,.06);
+}
+body.dark-mode {
+  --bg:#0a0a0a;--bg-elev:#141414;--bg-deep:#0f0f0f;
+  --text:#fafaf9;--text-dim:#a1a1aa;--text-faint:#52525b;
+  --border:#27272a;--border-soft:#1f1f23;
+  --accent-soft:rgba(217,119,87,.15);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;height:100dvh;overflow:hidden;transition:background .3s,color .3s}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:var(--border);border-radius:10px}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes orbFloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-8px) rotate(180deg)}}
+@keyframes gradientFlow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+
+.app-shell{display:flex;height:100dvh}
+#sidebar{width:280px;background:var(--bg-deep);border-right:1px solid var(--border);display:flex;flex-direction:column;transform:translateX(-100%);transition:transform .35s cubic-bezier(.4,0,.2,1);position:absolute;top:0;left:0;bottom:0;z-index:60}
+.sidebar-open #sidebar{transform:translateX(0)}
+#sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:opacity .3s;z-index:55}
+.sidebar-open #sidebar-overlay{opacity:1;pointer-events:auto}
+@media(min-width:1024px){#sidebar{transform:translateX(0);position:relative}#sidebar-overlay{display:none}.app-shell{padding-left:280px}}
+.sidebar-header{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-soft)}
+.new-chat-btn{display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:12px 16px;padding:10px 14px;background:var(--bg-elev);border:1px solid var(--border);border-radius:10px;color:var(--text);font-weight:500;font-size:14px;cursor:pointer;transition:all .2s;font-family:inherit}
+.new-chat-btn:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.sidebar-list{flex:1;overflow-y:auto;padding:8px}
+.sidebar-group-label{font-size:11px;font-weight:600;color:var(--text-faint);text-transform:uppercase;letter-spacing:.08em;padding:12px 10px 6px}
+.sidebar-item{padding:8px 12px;border-radius:8px;font-size:14px;color:var(--text-dim);cursor:pointer;display:flex;align-items:center;gap:10px;transition:all .15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:1px;position:relative}
+.sidebar-item:hover{background:var(--bg-elev);color:var(--text)}
+.sidebar-item.active{background:var(--accent-soft);color:var(--accent)}
+.sidebar-item .delete-chat{position:absolute;right:8px;top:50%;transform:translateY(-50%);opacity:0;padding:4px;background:transparent;border:none;color:var(--text-dim);cursor:pointer;border-radius:4px}
+.sidebar-item:hover .delete-chat{opacity:1}
+.sidebar-item .delete-chat:hover{color:var(--error);background:var(--bg-deep)}
+.sidebar-footer{padding:12px;border-top:1px solid var(--border-soft)}
+.user-pill{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;cursor:pointer;transition:background .2s}
+.user-pill:hover{background:var(--bg-elev)}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#d97757,#8b5cf6);display:flex;align-items:center;justify-content:center;color:white;font-weight:600;font-size:13px;flex-shrink:0}
+
+.main-area{flex:1;display:flex;flex-direction:column;min-width:0;background:var(--bg)}
+.header{padding:12px 16px;border-bottom:1px solid var(--border-soft);display:flex;align-items:center;gap:12px;position:relative;z-index:10}
+.model-selector{display:flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid transparent;border-radius:8px;font-weight:600;font-size:15px;color:var(--text);background:transparent}
+.model-dot{width:8px;height:8px;border-radius:50%;background:linear-gradient(135deg,#d97757,#8b5cf6);box-shadow:0 0 8px rgba(217,119,87,.6)}
+.icon-btn{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--text-dim);cursor:pointer;transition:all .15s;background:transparent;border:none}
+.icon-btn:hover{background:var(--bg-deep);color:var(--text)}
+
+.chat-area{flex:1;overflow-y:auto;padding:0 16px}
+.chat-content{max-width:760px;margin:0 auto;padding:24px 0 180px}
+.message{display:flex;gap:14px;padding:20px 0;animation:fadeInUp .4s cubic-bezier(.16,1,.3,1) forwards;position:relative}
+.message+.message{border-top:1px solid var(--border-soft)}
+.msg-avatar{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;margin-top:2px}
+.msg-avatar.bot{background:linear-gradient(135deg,#d97757,#8b5cf6,#3b82f6);background-size:200% 200%;animation:gradientFlow 6s ease infinite;color:white}
+.msg-avatar.user{background:linear-gradient(135deg,#78716c,#57534e);color:white}
+.msg-body{flex:1;min-width:0;font-size:16px;line-height:1.7}
+.msg-body p{margin:0 0 12px}.msg-body p:last-child{margin-bottom:0}
+.msg-body strong{font-weight:600;color:var(--text)}
+.msg-body ul,.msg-body ol{margin:8px 0 12px 24px}.msg-body li{margin:4px 0}
+.msg-body blockquote{border-left:3px solid var(--accent);padding:4px 16px;margin:12px 0;color:var(--text-dim);font-style:italic}
+.msg-body h1{font-size:24px;font-weight:700;margin:20px 0 10px}
+.msg-body h2{font-size:20px;font-weight:700;margin:18px 0 8px}
+.msg-body h3{font-size:17px;font-weight:600;margin:14px 0 6px}
+.msg-body a{color:var(--accent)}
+.msg-body code:not(pre code){background:var(--bg-deep);padding:2px 6px;border-radius:5px;font-size:14px;font-family:"SF Mono",Menlo,monospace;color:var(--accent);border:1px solid var(--border-soft)}
+.msg-body pre{margin:14px 0;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:var(--code-bg)}
+.code-header{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:#161b22;border-bottom:1px solid #30363d;font-family:"SF Mono",Menlo,monospace;font-size:12px;color:#8b949e}
+.code-lang{font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.code-action-btn{padding:4px 10px;border-radius:6px;font-size:12px;color:#8b949e;cursor:pointer;background:transparent;border:none;font-family:inherit}
+.code-action-btn:hover{background:#30363d;color:#e6edf3}
+.msg-body pre code{display:block;padding:16px;overflow-x:auto;font-family:"SF Mono",Menlo,monospace;font-size:13.5px;line-height:1.55;color:#e6edf3}
+.msg-body table{width:100%;border-collapse:collapse;margin:14px 0;font-size:14px;border-radius:10px;overflow:hidden;border:1px solid var(--border)}
+.msg-body th,.msg-body td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--border-soft);border-right:1px solid var(--border-soft)}
+.msg-body th{background:var(--bg-deep);font-weight:600}
+
+.msg-actions{display:flex;gap:2px;margin-top:10px;opacity:0;transition:opacity .2s}
+.message:hover .msg-actions{opacity:1}
+@media(hover:none){.msg-actions{opacity:1}}
+.msg-action{width:30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--text-faint);cursor:pointer;background:transparent;border:none}
+.msg-action:hover{background:var(--bg-deep);color:var(--text-dim)}
+.msg-action.active{color:var(--accent)}
+
+.thinking-block{background:var(--bg-deep);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px;color:var(--text-dim);display:flex;align-items:center;gap:10px}
+.thinking-icon{width:20px;height:20px;border-radius:50%;background:linear-gradient(135deg,#d97757,#8b5cf6);display:flex;align-items:center;justify-content:center;flex-shrink:0;animation:orbFloat 2.5s ease-in-out infinite}
+.thinking-text{flex:1;font-weight:500;background:linear-gradient(90deg,var(--text-dim),var(--text),var(--text-dim));background-size:200% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 2s linear infinite}
+
+.error-block{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:12px 16px;border-radius:10px;margin:8px 0;display:flex;align-items:flex-start;gap:10px;font-size:14px}
+body.dark-mode .error-block{background:#450a0a;border-color:#7f1d1d;color:#fca5a5}
+
+.streaming-cursor{display:inline-block;width:2px;height:18px;background:var(--accent);margin-left:2px;vertical-align:middle;animation:blink 1s step-end infinite}
+
+.input-dock{position:absolute;bottom:0;left:0;right:0;padding:12px 16px;padding-bottom:calc(12px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,transparent 0%,var(--bg) 40%);pointer-events:none;z-index:20}
+.input-wrap{max-width:760px;margin:0 auto;background:var(--bg-elev);border:1px solid var(--border);border-radius:24px;padding:8px;box-shadow:var(--shadow);transition:all .25s;pointer-events:auto}
+.input-wrap:focus-within{border-color:var(--accent);box-shadow:var(--shadow),0 0 0 3px var(--accent-soft)}
+.input-inner{display:flex;align-items:flex-end;gap:6px}
+.input-textarea{flex:1;background:transparent;border:none;outline:none;resize:none;font-family:inherit;font-size:16px;line-height:1.5;color:var(--text);padding:8px 4px;max-height:200px;min-height:24px}
+.input-textarea::placeholder{color:var(--text-faint)}
+.send-btn{width:36px;height:36px;border-radius:50%;background:var(--text);color:var(--bg);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s;flex-shrink:0}
+.send-btn:disabled{background:var(--border);color:var(--text-faint);cursor:not-allowed}
+.stop-btn{width:36px;height:36px;border-radius:50%;background:var(--accent);color:white;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+
+.empty-state{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px 180px;text-align:center;animation:fadeIn .6s ease}
+.empty-orb{width:80px;height:80px;margin-bottom:24px;background:linear-gradient(135deg,#d97757 0%,#8b5cf6 50%,#3b82f6 100%);background-size:200% 200%;animation:gradientFlow 6s ease infinite;border-radius:24px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 40px rgba(217,119,87,.3);position:relative}
+.empty-title{font-size:32px;font-weight:600;letter-spacing:-.02em;margin-bottom:8px;background:linear-gradient(180deg,var(--text) 0%,var(--text-dim) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.empty-sub{font-size:16px;color:var(--text-dim);margin-bottom:36px;max-width:480px}
+.suggestion-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;max-width:720px;width:100%}
+.suggestion-card{padding:14px 16px;background:var(--bg-elev);border:1px solid var(--border);border-radius:12px;text-align:left;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;gap:4px;font-family:inherit}
+.suggestion-card:hover{border-color:var(--accent);background:var(--accent-soft);transform:translateY(-2px)}
+.suggestion-label{font-size:11px;font-weight:600;color:var(--accent);text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:6px}
+.suggestion-text{font-size:14px;color:var(--text);line-height:1.4}
+
+.toggle-switch{width:40px;height:22px;background:var(--border);border-radius:12px;position:relative;cursor:pointer;transition:background .25s}
+.toggle-switch.on{background:var(--accent)}
+.toggle-knob{width:18px;height:18px;background:white;border-radius:50%;position:absolute;top:2px;left:2px;transition:transform .25s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle-switch.on .toggle-knob{transform:translateX(18px)}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(8px);z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-overlay.open{display:flex}
+.modal-card{background:var(--bg-elev);border:1px solid var(--border);border-radius:16px;padding:24px;max-width:440px;width:100%;animation:fadeInUp .3s}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--border-soft);border-radius:10px;margin-bottom:8px}
+
+.spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.3);border-bottom-color:white;border-radius:50%;animation:spin .7s linear infinite}
+
+#login-screen{background:radial-gradient(ellipse at top,#1c1917 0%,#000 100%);color:white;position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center}
+.login-logo{width:72px;height:72px;background:linear-gradient(135deg,#d97757 0%,#8b5cf6 50%,#3b82f6 100%);background-size:200% 200%;animation:gradientFlow 6s ease infinite;border-radius:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 10px 40px rgba(217,119,87,.4);margin-bottom:24px}
+.btn-google{background:white;color:#1c1917;border:none;padding:14px 24px;border-radius:12px;font-weight:600;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;font-family:inherit}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div style="max-width:360px;width:100%;padding:0 24px;display:flex;flex-direction:column;align-items:center">
+    <div class="login-logo">
+      <svg viewBox="0 0 32 32" width="40" height="40" fill="none">
+        <path d="M16 2L3 10L16 18L29 10L16 2Z" fill="white" opacity=".95"/>
+        <path d="M3 10L16 30L16 18L3 10Z" fill="white" opacity=".7"/>
+        <path d="M29 10L16 30L16 18L29 10Z" fill="white" opacity=".85"/>
+      </svg>
+    </div>
+    <h1 style="font-size:36px;font-weight:700;letter-spacing:-.02em;margin:0 0 8px">Axon</h1>
+    <p style="color:#a8a29e;margin:0 0 36px;font-size:15px">Neural intelligence. Ready when you are.</p>
+    <button class="btn-google" id="google-login">
+      <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.63-.06-1.25-.16-1.84H9v3.48h4.84c-.21 1.13-.84 2.09-1.8 2.73v2.26h2.92c1.71-1.57 2.68-3.89 2.68-6.63z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.71H.96v2.33C2.44 15.98 5.49 18 9 18z"/><path fill="#FBBC05" d="M3.97 10.71c-.18-.54-.28-1.11-.28-1.71s.1-1.17.28-1.71V4.96H.96C.36 6.15 0 7.54 0 9s.36 2.85.96 4.04l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.34l2.58-2.58C13.46.89 11.43 0 9 0 5.49 0 2.44 2.02.96 4.96l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
+      Continue with Google
+    </button>
+  </div>
+</div>
+
+<div class="app-shell" id="app" style="display:none">
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#d97757,#8b5cf6,#3b82f6);display:flex;align-items:center;justify-content:center">
+          <svg viewBox="0 0 32 32" width="16" height="16" fill="none"><path d="M16 2L3 10L16 18L29 10L16 2Z" fill="white"/></svg>
+        </div>
+        <span style="font-weight:600;font-size:15px">Axon</span>
+      </div>
+      <button class="icon-btn" onclick="toggleSettings()">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+    <button class="new-chat-btn" onclick="startNewChat()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      New chat
+    </button>
+    <div class="sidebar-list" id="sidebar-list"></div>
+    <div class="sidebar-footer">
+      <div class="user-pill">
+        <div class="user-avatar" id="user-initial">A</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="user-email">User</div>
+          <div style="font-size:11px;color:var(--text-faint)">Pro plan</div>
+        </div>
+        <button class="icon-btn" onclick="signOut()" style="width:28px;height:28px" title="Logout">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+  <div id="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+  <div class="main-area">
+    <div class="header">
+      <button class="icon-btn lg-hidden" onclick="toggleSidebar()" style="display:none">
+        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="model-selector">
+        <span class="model-dot"></span>
+        <span>Axon</span>
+      </div>
+      <div style="flex:1"></div>
+      <button class="icon-btn" onclick="startNewChat()" title="New chat">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+      </button>
+    </div>
+    <div class="chat-area" id="chat-area">
+      <div class="chat-content" id="chat-content">
+        <div class="empty-state" id="empty-state">
+          <div class="empty-orb">
+            <svg viewBox="0 0 32 32" width="40" height="40" fill="none">
+              <path d="M16 2L3 10L16 18L29 10L16 2Z" fill="white" opacity=".95"/>
+              <path d="M3 10L16 30L16 18L3 10Z" fill="white" opacity=".7"/>
+              <path d="M29 10L16 30L16 18L29 10Z" fill="white" opacity=".85"/>
+            </svg>
+          </div>
+          <h1 class="empty-title">What can I help you with?</h1>
+          <p class="empty-sub">Ask me anything — code, analysis, writing, ideas.</p>
+          <div class="suggestion-grid">
+            <button class="suggestion-card" onclick="injectPrompt('Write a Luau NPC roaming script with A* pathfinding')">
+              <div class="suggestion-label">🎮 Code</div>
+              <div class="suggestion-text">Write an NPC roaming script with A* pathfinding</div>
+            </button>
+            <button class="suggestion-card" onclick="injectPrompt('Create a procedural dungeon generator in Luau')">
+              <div class="suggestion-label">🧩 Build</div>
+              <div class="suggestion-text">Build a procedural dungeon generator</div>
+            </button>
+            <button class="suggestion-card" onclick="injectPrompt('Explain how to optimize memory usage in Roblox')">
+              <div class="suggestion-label">⚡ Optimize</div>
+              <div class="suggestion-text">Optimize memory in a Roblox experience</div>
+            </button>
+            <button class="suggestion-card" onclick="injectPrompt('Draft a game design document for a cozy RPG')">
+              <div class="suggestion-label">✍️ Design</div>
+              <div class="suggestion-text">Draft a game design doc for a cozy RPG</div>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="input-dock">
+      <div class="input-wrap">
+        <div class="input-inner">
+          <textarea id="message" class="input-textarea" rows="1" placeholder="Message Axon..."></textarea>
+          <button class="send-btn" id="sendBtn" onclick="submitMessage()">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+      </div>
+      <div style="text-align:center;margin-top:8px;font-size:11px;color:var(--text-faint)">
+        Axon can make mistakes. Verify important info.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:18px;font-weight:600">Settings</div>
+      <button class="icon-btn" onclick="toggleSettings()">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="settings-row">
+      <div>
+        <div style="font-weight:500;font-size:14px">Dark mode</div>
+        <div style="font-size:12px;color:var(--text-dim)">Easier on the eyes</div>
+      </div>
+      <div class="toggle-switch" id="dark-toggle" onclick="toggleDarkMode()">
+        <div class="toggle-knob"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import {
+  getAuth, GoogleAuthProvider, signInWithPopup, signOut as fbSignOut, onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+const API = "";
+
+const fbApp = initializeApp({
+  apiKey: "AIzaSyB2yW0RWDLqLiV097LM4VM6SHolDfX39Sc",
+  authDomain: "crystal-ai-c5ae2.firebaseapp.com",
+  projectId: "crystal-ai-c5ae2",
+});
+const auth = getAuth(fbApp);
+const googleProvider = new GoogleAuthProvider();
+
+let currentUser = null, currentChatId = null;
+let isStreaming = false, abortController = null;
+
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
+  document.getElementById("login-screen").style.display = user ? "none" : "flex";
+  document.getElementById("app").style.display = user ? "flex" : "none";
+  if (user) {
+    document.getElementById("user-email").textContent = user.email || user.displayName || "User";
+    document.getElementById("user-initial").textContent = (user.email || user.displayName || "A")[0].toUpperCase();
+    await loadChats();
+  } else {
+    document.getElementById("sidebar-list").innerHTML = "";
+  }
+});
+
+document.getElementById("google-login").onclick = async () => {
+  try { await signInWithPopup(auth, googleProvider); }
+  catch (e) { alert("Login failed: " + e.message); }
+};
+
+window.signOut = () => fbSignOut(auth);
+const getToken = async () => {
+  if (!currentUser) throw new Error("Not authenticated");
+  return currentUser.getIdToken();
+};
+
+async function authedFetch(path, opts = {}) {
+  const token = await getToken();
+  const res = await fetch(`${API}${path}`, {
+    ...opts,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      ...(opts.headers || {}),
+    },
+  });
+  if (!res.ok) {
+    const err = await res.text().catch(() => "");
+    throw new Error(`HTTP ${res.status}: ${err}`);
+  }
+  return res;
+}
+
+async function loadChats() {
+  try {
+    const res = await authedFetch("/api/chats");
+    renderSidebar(await res.json());
+  } catch (e) {
+    document.getElementById("sidebar-list").innerHTML =
+      `<div style="padding:16px;font-size:12px;color:var(--text-faint);text-align:center">Offline</div>`;
+  }
+}
+
+function renderSidebar(chats) {
+  const list = document.getElementById("sidebar-list");
+  if (!chats.length) {
+    list.innerHTML = `<div style="padding:20px;font-size:13px;color:var(--text-faint);text-align:center">No conversations yet</div>`;
+    return;
+  }
+  const now = Date.now();
+  const groups = { Today: [], "Previous 7 days": [], Older: [] };
+  chats.forEach(c => {
+    const age = now - (c.updatedAt || c.createdAt || now);
+    if (age < 86400000) groups.Today.push(c);
+    else if (age < 604800000) groups["Previous 7 days"].push(c);
+    else groups.Older.push(c);
+  });
+  let html = "";
+  for (const [label, items] of Object.entries(groups)) {
+    if (!items.length) continue;
+    html += `<div class="sidebar-group-label">${label}</div>`;
+    items.forEach(c => {
+      html += `
+        <div class="sidebar-item ${c.id === currentChatId ? 'active' : ''}" onclick="loadChat('${c.id}')">
+          <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis">${escapeHtml(c.title || "Untitled")}</span>
+          <button class="delete-chat" onclick="event.stopPropagation(); deleteChat('${c.id}')" title="Delete">
+            <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </div>`;
+    });
+  }
+  list.innerHTML = html;
+}
+
+async function loadChat(chatId) {
+  currentChatId = chatId;
+  try {
+    const res = await authedFetch(`/api/chats/${chatId}/messages`);
+    const msgs = await res.json();
+    document.getElementById("chat-content").innerHTML = "";
+    msgs.forEach(m => addMessage(m.role, m.content, { fromHistory: true }));
+    renderSidebar(await (await authedFetch("/api/chats")).json());
+  } catch (e) { console.error(e); }
+  if (window.innerWidth < 1024) toggleSidebar();
+}
+
+window.loadChat = loadChat;
+
+window.deleteChat = async (chatId) => {
+  if (!confirm("Delete this conversation?")) return;
+  try {
+    await authedFetch(`/api/chats/${chatId}`, { method: "DELETE" });
+    if (currentChatId === chatId) startNewChat();
+    else loadChats();
+  } catch (e) { alert("Delete failed: " + e.message); }
+};
+
+function parseMarkdown(text) {
+  if (!text) return "";
+  let html = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (m, lang, code) => {
+    const language = lang || "plaintext";
+    let highlighted;
+    try { highlighted = hljs.highlight(code.trim(), { language }).value; }
+    catch(e) { highlighted = hljs.highlightAuto(code.trim()).value; }
+    const id = "code-" + Math.random().toString(36).slice(2,9);
+    return `<pre><div class="code-header"><span class="code-lang">${language.toUpperCase()}</span><button class="code-action-btn" onclick="copyCode('${id}', this)">Copy</button></div><code id="${id}" class="language-${language}">${highlighted}</code></pre>`;
+  });
+  html = html.replace(/^###### (.*)$/gm, '<h6>$1</h6>').replace(/^##### (.*)$/gm, '<h5>$1</h5>')
+             .replace(/^#### (.*)$/gm, '<h4>$1</h4>').replace(/^### (.*)$/gm, '<h3>$1</h3>')
+             .replace(/^## (.*)$/gm, '<h2>$1</h2>').replace(/^# (.*)$/gm, '<h1>$1</h1>');
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  html = html.replace(/^(\s*)[-*] (.*)$/gm, '$1<li>$2</li>');
+  html = html.replace(/(<li>.*<\/li>)/gs, '<ul>$1</ul>');
+  html = html.replace(/^> (.*)$/gm, '<blockquote>$1</blockquote>');
+  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  html = html.replace(/^(\|.+\|)\n(\|[-:\s|]+\|)\n((?:\|.+\|\n?)+)/gm, (m, h, sep, body) => {
+    const headers = h.split('|').slice(1,-1).map(x => `<th>${x.trim()}</th>`).join('');
+    const rows = body.trim().split('\n').map(r => '<tr>' + r.split('|').slice(1,-1).map(x => `<td>${x.trim()}</td>`).join('') + '</tr>').join('');
+    return `<table><thead><tr>${headers}</tr></thead><tbody>${rows}</tbody></table>`;
+  });
+  const blocks = html.split(/\n\n+/);
+  html = blocks.map(b => {
+    b = b.trim();
+    if (!b) return '';
+    if (/^<(h\d|ul|ol|pre|table|blockquote|div)/.test(b)) return b;
+    return `<p>${b.replace(/\n/g, '<br>')}</p>`;
+  }).join('\n');
+  return html;
+}
+
+window.copyCode = (id, btn) => {
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.textContent);
+  const orig = btn.textContent;
+  btn.textContent = "Copied!";
+  setTimeout(() => btn.textContent = orig, 1500);
+};
+
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function addMessage(role, content, options = {}) {
+  const empty = document.getElementById("empty-state");
+  if (empty) empty.remove();
+  const chatContent = document.getElementById("chat-content");
+  const msg = document.createElement("div");
+  msg.className = "message";
+  msg.dataset.role = role;
+  const avatar = role === 'bot' ? '✦' : (document.getElementById("user-initial")?.textContent || 'A');
+  const avatarClass = role === 'bot' ? 'bot' : 'user';
+  let bodyHtml = `<div class="msg-content">${content ? parseMarkdown(content) : ''}</div>`;
+  if (role === 'bot' && !options.streaming && !options.fromHistory) bodyHtml += getActionButtons();
+  msg.innerHTML = `<div class="msg-avatar ${avatarClass}">${avatar}</div><div class="msg-body">${bodyHtml}</div>`;
+  chatContent.appendChild(msg);
+  scrollToBottom();
+  return msg;
+}
+
+function getActionButtons() {
+  return `
+  <div class="msg-actions">
+    <button class="msg-action" onclick="copyMessage(this)" title="Copy">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    </button>
+    <button class="msg-action" onclick="toggleReaction(this)" title="Good">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M7 10v12M15 5.88L14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H7V10l4.34-8.88A1.34 1.34 0 0 1 13 2h.13a1.34 1.34 0 0 1 1.25.93z"/></svg>
+    </button>
+  </div>`;
+}
+
+window.copyMessage = (btn) => {
+  const text = btn.closest('.message').querySelector('.msg-content').innerText;
+  navigator.clipboard.writeText(text);
+  btn.classList.add('active');
+  setTimeout(() => btn.classList.remove('active'), 1200);
+};
+window.toggleReaction = (btn) => {
+  btn.parentElement.querySelectorAll('.msg-action').forEach(s => s.classList.remove('active'));
+  btn.classList.toggle('active');
+};
+
+function addThinkingBlock() {
+  const chatContent = document.getElementById("chat-content");
+  const wrap = document.createElement("div");
+  wrap.className = "message";
+  wrap.innerHTML = `
+    <div class="msg-avatar bot">✦</div>
+    <div class="msg-body">
+      <div class="thinking-block">
+        <div class="thinking-icon"><svg width="10" height="10" fill="white" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/></svg></div>
+        <div class="thinking-text">Axon is thinking...</div>
+      </div>
+    </div>`;
+  chatContent.appendChild(wrap);
+  scrollToBottom();
+  return wrap;
+}
+
+function addErrorBlock(msg, details = "") {
+  const chatContent = document.getElementById("chat-content");
+  const wrap = document.createElement("div");
+  wrap.className = "message";
+  wrap.innerHTML = `
+    <div class="msg-avatar bot">✦</div>
+    <div class="msg-body">
+      <div class="error-block">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <div><strong>${escapeHtml(msg)}</strong>${details ? `<div style="margin-top:4px;font-size:13px;opacity:.9">${escapeHtml(details)}</div>` : ''}</div>
+      </div>
+    </div>`;
+  chatContent.appendChild(wrap);
+  scrollToBottom();
+}
+
+function scrollToBottom() {
+  document.getElementById("chat-area").scrollTo({ top: document.getElementById("chat-area").scrollHeight, behavior: 'smooth' });
+}
+
+function setStopButton() {
+  const btn = document.getElementById("sendBtn");
+  btn.className = "stop-btn";
+  btn.onclick = stopStreaming;
+  btn.innerHTML = `<svg width="14" height="14" fill="currentColor" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>`;
+}
+function resetSendButton() {
+  const btn = document.getElementById("sendBtn");
+  btn.className = "send-btn";
+  btn.onclick = submitMessage;
+  btn.innerHTML = `<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>`;
+}
+
+function stopStreaming() { if (abortController) abortController.abort(); }
+
+window.submitMessage = async function() {
+  if (isStreaming) return;
+  const input = document.getElementById("message");
+  const text = input.value.trim();
+  if (!text) return;
+  if (!currentUser) { alert("Please sign in first"); return; }
+
+  input.value = "";
+  input.style.height = "auto";
+
+  addMessage('user', `<p>${escapeHtml(text).replace(/\n/g,'<br>')}</p>`);
+
+  isStreaming = true;
+  setStopButton();
+  abortController = new AbortController();
+
+  const thinking = addThinkingBlock();
+  const botMsg = addMessage('bot', '', { streaming: true });
+  const contentEl = botMsg.querySelector('.msg-content');
+  const cursor = document.createElement('span');
+  cursor.className = 'streaming-cursor';
+
+  let accumulated = "";
+
+  try {
+    const token = await getToken();
+    const res = await fetch(`${API}/api/stream`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ chatId: currentChatId, message: text, temperature: 0.7 }),
+      signal: abortController.signal,
+    });
+
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const events = buffer.split("\n\n");
+      buffer = events.pop();
+
+      for (const raw of events) {
+        const ev = raw.match(/^event: (\w+)/m)?.[1];
+        const data = raw.match(/^data: (.*)$/m)?.[1];
+        if (!ev || !data) continue;
+        let parsed;
+        try { parsed = JSON.parse(data); } catch { continue; }
+
+        if (ev === "token") {
+          accumulated += parsed.text;
+          contentEl.innerHTML = parseMarkdown(accumulated);
+          const last = contentEl.lastElementChild;
+          if (last) last.appendChild(cursor);
+          scrollToBottom();
+          if (thinking.isConnected) thinking.remove();
+        } else if (ev === "chat") {
+          currentChatId = parsed.id;
+        } else if (ev === "done") {
+          currentChatId = parsed.chatId;
+        } else if (ev === "error") {
+          throw new Error(parsed.message);
+        }
+      }
+    }
+  } catch (err) {
+    if (err.name === "AbortError") {
+      contentEl.innerHTML = accumulated ? parseMarkdown(accumulated) + `<p><em style="color:var(--text-faint)">— stopped —</em></p>` : `<p><em style="color:var(--text-faint)">Cancelled.</em></p>`;
+    } else {
+      thinking.remove();
+      botMsg.remove();
+      addErrorBlock("Failed to get response", err.message);
+    }
+  } finally {
+    cursor.remove();
+    if (accumulated && !botMsg.querySelector('.msg-actions')) {
+      const actions = document.createElement("div");
+      actions.innerHTML = getActionButtons();
+      botMsg.querySelector('.msg-body').appendChild(actions.firstElementChild);
+    }
+    if (thinking.isConnected) thinking.remove();
+    isStreaming = false;
+    abortController = null;
+    resetSendButton();
+    loadChats();
+  }
+};
+
+const messageInput = document.getElementById("message");
+messageInput.addEventListener("input", () => {
+  messageInput.style.height = "auto";
+  messageInput.style.height = Math.min(messageInput.scrollHeight, 200) + "px";
+});
+messageInput.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    window.submitMessage();
+  }
+});
+
+window.injectPrompt = (t) => { messageInput.value = t; window.submitMessage(); };
+
+window.startNewChat = () => {
+  currentChatId = null;
+  document.getElementById("chat-content").innerHTML = `
+    <div class="empty-state" id="empty-state">
+      <div class="empty-orb"><svg viewBox="0 0 32 32" width="40" height="40" fill="none"><path d="M16 2L3 10L16 18L29 10L16 2Z" fill="white" opacity=".95"/><path d="M3 10L16 30L16 18L3 10Z" fill="white" opacity=".7"/><path d="M29 10L16 30L16 18L29 10Z" fill="white" opacity=".85"/></svg></div>
+      <h1 class="empty-title">What's on your mind?</h1>
+      <p class="empty-sub">Ask me anything.</p>
+    </div>`;
+  document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+  if (window.innerWidth < 1024) document.body.classList.remove('sidebar-open');
+};
+
+window.toggleSidebar = () => document.body.classList.toggle('sidebar-open');
+window.toggleSettings = () => document.getElementById("settings-modal").classList.toggle("open");
+window.toggleDarkMode = () => {
+  document.body.classList.toggle("dark-mode");
+  document.getElementById("dark-toggle").classList.toggle("on");
+  document.getElementById("theme-color-meta").content = document.body.classList.contains("dark-mode") ? "#0a0a0a" : "#fafaf9";
+};
+
+if (window.innerWidth < 1024) {
+  const btn = document.querySelector(".lg-hidden");
+  if (btn) btn.style.display = "flex";
+}
+</script>
+</body>
+</html>
