@@ -1,1 +1,17 @@
 
+node_modules/
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.env.*
+serviceAccountKey.json
+*.pem
+.firebase/
+firebase-debug.log
+.vscode/
+.idea/
+.DS_Store
+dist/
+build/
