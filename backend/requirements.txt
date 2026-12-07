@@ -1,7 +1,0 @@
-fastapi
-uvicorn[standard]
-openai
-firebase-admin
-google-cloud-firestore
-uvloop
-httptools

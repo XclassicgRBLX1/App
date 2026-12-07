@@ -1,0 +1,138 @@
+name: Android Build
+
+# Builds the Debug and Release APKs and uploads them as downloadable artifacts.
+#   - push to main
+#   - pull requests (opened, updated, reopened)
+#   - push of a version tag such as v1.2.0
+#   - manual run from the Actions tab ("Run workflow")
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build Debug and Release APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+
+      - name: Set up Gradle (with dependency and build caching)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Work out the app version
+        id: version
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            NAME="${REF_NAME#v}"
+          else
+            NAME="1.0.${RUN_NUMBER}"
+          fi
+          echo "name=${NAME}" >> "$GITHUB_OUTPUT"
+          echo "code=${RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "Building version ${NAME} (code ${RUN_NUMBER})"
+
+      # The real signing key is only used for pushes, tags and manual runs, never for pull requests.
+      # If the secrets are not set up, the release APK is signed with the debug key instead
+      # (installable for testing, not suitable for publishing).
+      - name: Prepare release signing key (optional)
+        id: keystore
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+            echo "path=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::KEYSTORE_BASE64 secret not set - the release APK will be signed with the debug key."
+          fi
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: Run unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build Debug and Release APKs
+        env:
+          KEYSTORE_FILE: ${{ steps.keystore.outputs.path }}
+          KEYSTORE_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.KEYSTORE_PASSWORD || '' }}
+          KEY_ALIAS: ${{ github.event_name != 'pull_request' && secrets.KEY_ALIAS || '' }}
+          KEY_PASSWORD: ${{ github.event_name != 'pull_request' && secrets.KEY_PASSWORD || '' }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: >
+          ./gradlew assembleDebug assembleRelease --stacktrace
+          "-PversionName=$VERSION_NAME"
+          "-PversionCode=$VERSION_CODE"
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaGrab-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MediaGrab-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Write build summary
+        if: always()
+        env:
+          SIGNED: ${{ steps.keystore.outputs.signed }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          {
+            echo "## MediaGrab build ${VERSION_NAME}"
+            echo
+            echo "Download the APKs from the **Artifacts** section at the bottom of this page:"
+            echo "- \`MediaGrab-debug-apk\` - debug build"
+            echo "- \`MediaGrab-release-apk\` - release build"
+            echo
+            if [ "$SIGNED" = "true" ]; then
+              echo "The release APK is signed with your release key."
+            else
+              echo "The release APK is signed with the **debug key** because no release signing secrets were available"
+              echo "(always the case for pull requests). It installs fine for testing; use the Android Release workflow for a properly signed APK."
+            fi
+            echo
+            ls -lh app/build/outputs/apk/debug/*.apk app/build/outputs/apk/release/*.apk 2>/dev/null || true
+          } >> "$GITHUB_STEP_SUMMARY"
